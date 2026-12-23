@@ -1,11 +1,9 @@
 package main
 
-impoort (
+import (
 	"log"
 	"modernWebDevelopment/config"
 	"modernWebDevelopment/server"
-
-	_ "github.com/lib/pq"
 )
 
 func main() {

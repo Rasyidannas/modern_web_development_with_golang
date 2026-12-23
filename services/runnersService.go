@@ -2,22 +2,21 @@ package services
 
 import (
 	"net/http"
+	"strconv"
+	"time"
 
 	"modernWebDevelopment/models"
 	"modernWebDevelopment/repositories"
-
-	"strconv"
-	"time"
 )
 
-type RunersService struct {
+type RunnersService struct {
 	runnersRepository *repositories.RunnersRepository
 	resultsRepository *repositories.ResultsRepository
 }
 
 func NewRunnersService(
-	runnersRepository *repositories.RunnersRepository, 
-	resultsRepository *repositories.ResultsRepository
+	runnersRepository *repositories.RunnersRepository,
+	resultsRepository *repositories.ResultsRepository,
 ) *RunnersService {
 	return &RunnersService{
 		runnersRepository: runnersRepository,
@@ -27,7 +26,6 @@ func NewRunnersService(
 
 func (rs RunnersService) CreateRunner(runner *models.Runner) (*models.Runner, *models.ResponseError) {
 	responseErr := validateRunner(runner)
-	
 	if responseErr != nil {
 		return nil, responseErr
 	}
@@ -41,17 +39,16 @@ func (rs RunnersService) UpdateRunner(runner *models.Runner) *models.ResponseErr
 		return responseErr
 	}
 
-	responseErr := validateRunner(runner)
+	responseErr = validateRunner(runner)
 	if responseErr != nil {
 		return responseErr
 	}
 
-	return rs.runnersRespository.UpdateRunner(runner)
+	return rs.runnersRepository.UpdateRunner(runner)
 }
 
 func (rs RunnersService) DeleteRunner(runnerId string) *models.ResponseError {
 	responseErr := validateRunnerId(runnerId)
-
 	if responseErr != nil {
 		return responseErr
 	}
@@ -59,7 +56,7 @@ func (rs RunnersService) DeleteRunner(runnerId string) *models.ResponseError {
 	return rs.runnersRepository.DeleteRunner(runnerId)
 }
 
-func (rs RunnerService) GetRunner(runnerId string) (*models.Runner, *models.ResponseError) {
+func (rs RunnersService) GetRunner(runnerId string) (*models.Runner, *models.ResponseError) {
 	responseErr := validateRunnerId(runnerId)
 	if responseErr != nil {
 		return nil, responseErr
@@ -70,13 +67,6 @@ func (rs RunnerService) GetRunner(runnerId string) (*models.Runner, *models.Resp
 		return nil, responseErr
 	}
 
-	results, responseErr := rs.resultsRepository.GetAllRunnersResults(runnerId)
-	if responseErr != nil {
-		return nil, responseErr
-	}
-
-	runner.Results = results
-	
 	return runner, nil
 }
 
@@ -84,7 +74,7 @@ func (rs RunnersService) GetRunnersBatch(country string, year string) ([]*models
 	if country != "" && year != "" {
 		return nil, &models.ResponseError{
 			Message: "Only one parameter can be passed",
-			Status: http.StatusBadRequest,
+			Status:  http.StatusBadRequest,
 		}
 	}
 
@@ -94,19 +84,18 @@ func (rs RunnersService) GetRunnersBatch(country string, year string) ([]*models
 
 	if year != "" {
 		intYear, err := strconv.Atoi(year)
-		
 		if err != nil {
 			return nil, &models.ResponseError{
 				Message: "Invalid year",
-				Status: http.StatusBadRequest,
+				Status:  http.StatusBadRequest,
 			}
 		}
 
 		currentYear := time.Now().Year()
 		if intYear < 0 || intYear > currentYear {
-			retrun nil, &models.ResponseError {
+			return nil, &models.ResponseError{
 				Message: "Invalid year",
-				Status: http.StatusBadRequest,
+				Status:  http.StatusBadRequest,
 			}
 		}
 
@@ -118,30 +107,30 @@ func (rs RunnersService) GetRunnersBatch(country string, year string) ([]*models
 
 func validateRunner(runner *models.Runner) *models.ResponseError {
 	if runner.FirstName == "" {
-		return &models.ResponseError {
+		return &models.ResponseError{
 			Message: "Invalid first name",
-			Status: http.StatusBadRequest,
+			Status:  http.StatusBadRequest,
 		}
 	}
 
 	if runner.LastName == "" {
-		return &models.ResponseError {
+		return &models.ResponseError{
 			Message: "Invalid last name",
-			Status: http.StatusBadRequest,
+			Status:  http.StatusBadRequest,
 		}
 	}
 
 	if runner.Age <= 16 || runner.Age > 125 {
 		return &models.ResponseError{
 			Message: "Invalid age",
-			Status: http.StatusBadRequest,
+			Status:  http.StatusBadRequest,
 		}
 	}
 
 	if runner.Country == "" {
 		return &models.ResponseError{
 			Message: "Invalid country",
-			Status: http.StatusBadRequest,
+			Status:  http.StatusBadRequest,
 		}
 	}
 
@@ -150,9 +139,9 @@ func validateRunner(runner *models.Runner) *models.ResponseError {
 
 func validateRunnerId(runnerId string) *models.ResponseError {
 	if runnerId == "" {
-		return &modles.ResponseError{
-			Message: "Invalid runenr ID",
-			Status: http.StatusBadRequest,
+		return &models.ResponseError{
+			Message: "Invalid runner ID",
+			Status:  http.StatusBadRequest,
 		}
 	}
 

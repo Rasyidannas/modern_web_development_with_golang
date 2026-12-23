@@ -26,8 +26,9 @@
                               │  - ResultsRepository      │
                               └─────────────┬─────────────┘
                                           │
-                              ┌─────────────▼─────────────┐
-                              │  Database (PostgreSQL)    │
+                               ┌─────────────▼─────────────┐
+                              │  Database (MongoDB)       │
+                              │  (NoSQL)                  │
                               └───────────────────────────┘
 ```
 
@@ -44,10 +45,54 @@
 
 - **Controllers** (`controllers/`): Handle HTTP requests/responses, validate input, call services
 - **Services** (`services/`): Business logic, validation, orchestration
-- **Repositories** (`repositories/`): Data access, database operations
+- **Repositories** (`repositories/`): Data access, MongoDB operations
 - **Models** (`models/`): Data structures (Runner, Result, ResponseError)
 - **Server** (`server/`): HTTP server setup, route registration
 - **Main** (`main.go`): Application entry point
+
+## How to Run
+
+### Prerequisites
+- Go (matches `go.mod`)
+- Docker + Docker Compose
+
+### 1. Start MongoDB
+```bash
+docker compose up -d mongodb
+```
+MongoDB runs on `localhost:27017` (default creds in `docker-compose.yml`: `admin` / `password`).
+
+Optional: start Mongo Express UI:
+```bash
+docker compose up -d mongo-express
+```
+UI: `http://localhost:8082`
+
+### 2. Configure
+`runners.toml` in the project root:
+```toml
+[database]
+connection_string = "mongodb://admin:password@localhost:27017/?authSource=admin"
+
+[http]
+server_address = ":8080"
+```
+
+### 3. Run the app
+```bash
+go mod tidy
+go run .
+```
+API server: `http://localhost:8080`
+
+### API Routes
+- `POST /runner` - create runner (`first_name`, `last_name`, `age`, `country`)
+- `PUT /runner` - update runner (include `id`)
+- `DELETE /runner/:id` - delete (deactivate) runner
+- `GET /runner/:id` - get runner (includes results)
+- `GET /runner` - list runners; optional `?country=` or `?year=` (one only)
+- `POST /result` - create result (`runner_id`, `race_result` as `hh:mm:ss`, `location`, `position`, `year`)
+- `DELETE /result/:id` - delete result
 
 ## MVC AntiPatterns Applied
 
@@ -168,10 +213,10 @@ Go's equivalent of Rails 'Views' + framework setup:
 **Current Implementation:**
 ```go
 // Server handles HTTP setup:
-func InitHttpServer(config *viper.Viper, dbHandler *sql.DB) HttpServer {
+func InitHttpServer(config *viper.Viper, dbHandler *mongo.Client) HttpServer {
     // Route registration
     router.POST("/runner", runnersController.CreateRunner)
-    
+
     return HttpServer{router: router}
 }
 ```

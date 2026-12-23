@@ -1,7 +1,6 @@
 package server
 
 import (
-	"database/sql"
 	"log"
 	"modernWebDevelopment/controllers"
 	"modernWebDevelopment/repositories"
@@ -9,20 +8,21 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
+	"go.mongodb.org/mongo-driver/mongo"
 )
 
 type HttpServer struct {
-	config *viper.Viper
-	router *gin.Engine
+	config            *viper.Viper
+	router            *gin.Engine
 	runnersController *controllers.RunnersController
 	resultsController *controllers.ResultsController
 }
 
-func InitHttpServer(config *viper.Viper, dbHandler *sql.DB) HttpServer {
+func InitHttpServer(config *viper.Viper, dbHandler *mongo.Client) HttpServer {
 	runnersRepository := repositories.NewRunnersRepository(dbHandler)
-	resultRepository := repositories.NewResultsRepository(dbHandler)
+	resultsRepository := repositories.NewResultsRepository(dbHandler)
 
-	runnersService := services.NewRunnersService(runnersRepository, resultRepository)
+	runnersService := services.NewRunnersService(runnersRepository, resultsRepository)
 	resultsService := services.NewResultsService(resultsRepository, runnersRepository)
 
 	runnersController := controllers.NewRunnersController(runnersService)
@@ -33,13 +33,13 @@ func InitHttpServer(config *viper.Viper, dbHandler *sql.DB) HttpServer {
 	router.PUT("/runner", runnersController.UpdateRunner)
 	router.DELETE("/runner/:id", runnersController.DeleteRunner)
 	router.GET("/runner/:id", runnersController.GetRunner)
-	router.GET("/runer", runnersController.GetRunnersBatch)
+	router.GET("/runner", runnersController.GetRunnersBatch)
 	router.POST("/result", resultsController.CreateResult)
-	router.DELETE("/result/:id". resultsController.DeleteResult)
+	router.DELETE("/result/:id", resultsController.DeleteResult)
 
 	return HttpServer{
-		config: config,
-		router: router,
+		config:            config,
+		router:            router,
 		runnersController: runnersController,
 		resultsController: resultsController,
 	}
